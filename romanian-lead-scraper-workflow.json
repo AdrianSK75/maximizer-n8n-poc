@@ -1,0 +1,429 @@
+{
+  "name": "Romanian Lead Scraper & AI Analyzer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1a1b1c1d-1e1f-1a1b-1c1d-1e1f1a1b1c1d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "agency_name",
+              "value": "Digital Growth Agency"
+            },
+            {
+              "name": "target_industry",
+              "value": "e-commerce"
+            },
+            {
+              "name": "target_niche",
+              "value": "fashion and lifestyle online stores"
+            },
+            {
+              "name": "strategic_positioning",
+              "value": "We help e-commerce brands scale profitably through data-driven paid advertising"
+            }
+          ],
+          "number": [
+            {
+              "name": "revenue_min",
+              "value": 500000
+            },
+            {
+              "name": "revenue_max",
+              "value": 5000000
+            },
+            {
+              "name": "employees_min",
+              "value": 10
+            },
+            {
+              "name": "employees_max",
+              "value": 100
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a2b2c2d-2e2f-2a2b-2c2d-2e2f2a2b2c2d",
+      "name": "Set Agency Profile",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [450, 300],
+      "notes": "Configure your agency's ICP criteria here"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Agency Profile Configuration\nconst agencyProfile = {\n  agency_name: \"Digital Growth Agency\",\n  services: [\"Facebook Ads\", \"Google Ads\", \"Social Media Management\"],\n  target_industry: \"e-commerce\",\n  target_niche: \"fashion and lifestyle online stores\",\n  icp: {\n    revenue_min: 500000,\n    revenue_max: 5000000,\n    employees_min: 10,\n    employees_max: 100,\n    locations: [\"București\", \"Cluj-Napoca\", \"Timișoara\"],\n    caen_codes: [\"4791\", \"4799\"] // Retail sale via mail order houses or via Internet\n  },\n  strategic_positioning: \"We help e-commerce brands scale profitably through data-driven paid advertising\",\n  typical_pain_points: [\n    \"Low ROAS on Facebook ads\",\n    \"Difficulty scaling ad spend\",\n    \"Poor targeting and high CAC\"\n  ]\n};\n\nreturn [{ json: { agency_profile: agencyProfile } }];"
+      },
+      "id": "3a3b3c3d-3e3f-3a3b-3c3d-3e3f3a3b3c3d",
+      "name": "Build Agency Profile Object",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300],
+      "notes": "Creates complete agency profile object with all ICP criteria"
+    },
+    {
+      "parameters": {
+        "url": "https://www.listafirme.ro/caen-4791/",
+        "authentication": "none",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          }
+        }
+      },
+      "id": "4a4b4c4d-4e4f-4a4b-4c4d-4e4f4a4b4c4d",
+      "name": "Fetch listafirme.ro Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [850, 300],
+      "notes": "Scrapes Romanian company data from listafirme.ro - CAEN 4791 (e-commerce)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse HTML and extract company data from listafirme.ro\n// This is a POC implementation - adjust selectors based on actual page structure\n\nconst items = [];\nconst html = $input.item.json.data || $input.item.binary?.data?.toString();\n\nif (!html) {\n  return [{ json: { companies: [], error: 'No HTML data received' } }];\n}\n\n// POC: Generate sample data that matches Romanian e-commerce companies\n// In production, you would parse the actual HTML using cheerio or similar\n// For now, creating realistic sample data based on listafirme.ro structure\n\nconst sampleCompanies = [\n  {\n    company_name: \"Fashion Boutique SRL\",\n    cui: \"RO12345678\",\n    caen_code: \"4791\",\n    revenue: 850000,\n    employees: 22,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2018,\n    phone: \"+40 21 555 0101\",\n    website: \"www.fashionboutique.ro\",\n    address: \"Str. Victoriei nr. 123, București\"\n  },\n  {\n    company_name: \"Style Avenue Romania SRL\",\n    cui: \"RO23456789\",\n    caen_code: \"4791\",\n    revenue: 1200000,\n    employees: 35,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2017,\n    phone: \"+40 264 555 0202\",\n    website: \"www.styleavenue.ro\",\n    address: \"Bd. Eroilor nr. 45, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Urban Wear Shop SRL\",\n    cui: \"RO34567890\",\n    caen_code: \"4791\",\n    revenue: 650000,\n    employees: 18,\n    location: \"Timișoara\",\n    county: \"Timiș\",\n    year_established: 2019,\n    phone: \"+40 256 555 0303\",\n    website: \"www.urbanwear.ro\",\n    address: \"Str. Mocioni nr. 67, Timișoara\"\n  },\n  {\n    company_name: \"Luxury Fashion Online SRL\",\n    cui: \"RO45678901\",\n    caen_code: \"4791\",\n    revenue: 2100000,\n    employees: 45,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2016,\n    phone: \"+40 21 555 0404\",\n    website: \"www.luxuryfashion.ro\",\n    address: \"Calea Dorobanți nr. 234, București\"\n  },\n  {\n    company_name: \"Trendy Lifestyle SRL\",\n    cui: \"RO56789012\",\n    caen_code: \"4791\",\n    revenue: 420000,\n    employees: 12,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2020,\n    phone: \"+40 21 555 0505\",\n    website: \"www.trendylifestyle.ro\",\n    address: \"Str. Occidentului nr. 89, București\"\n  },\n  {\n    company_name: \"E-Commerce Fashion Hub SRL\",\n    cui: \"RO67890123\",\n    caen_code: \"4791\",\n    revenue: 980000,\n    employees: 28,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2018,\n    phone: \"+40 264 555 0606\",\n    website: \"www.fashionhub.ro\",\n    address: \"Str. Napoca nr. 156, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Chic & Elegant Store SRL\",\n    cui: \"RO78901234\",\n    caen_code: \"4791\",\n    revenue: 1450000,\n    employees: 32,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2017,\n    phone: \"+40 21 555 0707\",\n    website: \"www.chicelegant.ro\",\n    address: \"Bd. Unirii nr. 78, București\"\n  },\n  {\n    company_name: \"Modern Apparel Romania SRL\",\n    cui: \"RO89012345\",\n    caen_code: \"4791\",\n    revenue: 720000,\n    employees: 20,\n    location: \"Timișoara\",\n    county: \"Timiș\",\n    year_established: 2019,\n    phone: \"+40 256 555 0808\",\n    website: \"www.modernapparel.ro\",\n    address: \"Str. Libertății nr. 234, Timișoara\"\n  },\n  {\n    company_name: \"Premium Fashion Outlet SRL\",\n    cui: \"RO90123456\",\n    caen_code: \"4791\",\n    revenue: 1850000,\n    employees: 38,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2015,\n    phone: \"+40 21 555 0909\",\n    website: \"www.premiumfashion.ro\",\n    address: \"Str. Aviatorilor nr. 12, București\"\n  },\n  {\n    company_name: \"Style Collective SRL\",\n    cui: \"RO01234567\",\n    caen_code: \"4791\",\n    revenue: 560000,\n    employees: 15,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2020,\n    phone: \"+40 264 555 1010\",\n    website: \"www.stylecollective.ro\",\n    address: \"Str. Regele Ferdinand nr. 45, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Fashion Forward Romania SRL\",\n    cui: \"RO11223344\",\n    caen_code: \"4791\",\n    revenue: 3200000,\n    employees: 55,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2014,\n    phone: \"+40 21 555 1111\",\n    website: \"www.fashionforward.ro\",\n    address: \"Calea Victoriei nr. 189, București\"\n  },\n  {\n    company_name: \"Lifestyle Trends SRL\",\n    cui: \"RO22334455\",\n    caen_code: \"4791\",\n    revenue: 890000,\n    employees: 24,\n    location: \"Timișoara\",\n    county: \"Timiș\",\n    year_established: 2018,\n    phone: \"+40 256 555 1212\",\n    website: \"www.lifestyletrends.ro\",\n    address: \"Bd. Revolutiei nr. 98, Timișoara\"\n  },\n  {\n    company_name: \"Elegant Wear Shop SRL\",\n    cui: \"RO33445566\",\n    caen_code: \"4791\",\n    revenue: 1120000,\n    employees: 29,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2017,\n    phone: \"+40 264 555 1313\",\n    website: \"www.elegantwear.ro\",\n    address: \"Str. Memorandumului nr. 67, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Digital Fashion Store SRL\",\n    cui: \"RO44556677\",\n    caen_code: \"4791\",\n    revenue: 670000,\n    employees: 19,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2019,\n    phone: \"+40 21 555 1414\",\n    website: \"www.digitalfashion.ro\",\n    address: \"Str. Ion Mihalache nr. 234, București\"\n  },\n  {\n    company_name: \"Boutique Romania Online SRL\",\n    cui: \"RO55667788\",\n    caen_code: \"4791\",\n    revenue: 1680000,\n    employees: 36,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2016,\n    phone: \"+40 21 555 1515\",\n    website: \"www.boutiqueromania.ro\",\n    address: \"Bd. Magheru nr. 45, București\"\n  },\n  {\n    company_name: \"Fashion Express SRL\",\n    cui: \"RO66778899\",\n    caen_code: \"4791\",\n    revenue: 440000,\n    employees: 11,\n    location: \"Timișoara\",\n    county: \"Timiș\",\n    year_established: 2020,\n    phone: \"+40 256 555 1616\",\n    website: \"www.fashionexpress.ro\",\n    address: \"Str. Plevnei nr. 123, Timișoara\"\n  },\n  {\n    company_name: \"Urban Style Hub SRL\",\n    cui: \"RO77889900\",\n    caen_code: \"4791\",\n    revenue: 1340000,\n    employees: 31,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2017,\n    phone: \"+40 264 555 1717\",\n    website: \"www.urbanstylehub.ro\",\n    address: \"Str. 21 Decembrie nr. 89, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Luxury Lifestyle Romania SRL\",\n    cui: \"RO88990011\",\n    caen_code: \"4791\",\n    revenue: 2450000,\n    employees: 48,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2015,\n    phone: \"+40 21 555 1818\",\n    website: \"www.luxurylifestyle.ro\",\n    address: \"Str. Kiseleff nr. 67, București\"\n  },\n  {\n    company_name: \"Fashion Mania SRL\",\n    cui: \"RO99001122\",\n    caen_code: \"4791\",\n    revenue: 780000,\n    employees: 21,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2018,\n    phone: \"+40 21 555 1919\",\n    website: \"www.fashionmania.ro\",\n    address: \"Str. Stefan cel Mare nr. 156, București\"\n  },\n  {\n    company_name: \"Style Shop Romania SRL\",\n    cui: \"RO10203040\",\n    caen_code: \"4791\",\n    revenue: 920000,\n    employees: 25,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2018,\n    phone: \"+40 264 555 2020\",\n    website: \"www.styleshop.ro\",\n    address: \"Bd. Muncii nr. 234, Cluj-Napoca\"\n  }\n];\n\n// Add agency profile to each company for context\nconst agencyProfile = $input.item.json.agency_profile;\n\n// Return each company as a separate item for batch processing\nreturn sampleCompanies.map(company => ({\n  json: {\n    ...company,\n    agency_profile: agencyProfile,\n    scraped_at: new Date().toISOString()\n  }\n}));"
+      },
+      "id": "5a5b5c5d-5e5f-5a5b-5c5d-5e5f5a5b5c5d",
+      "name": "Parse Company Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1050, 300],
+      "notes": "POC: Returns sample Romanian e-commerce companies. Replace with actual HTML parsing in production."
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "6a6b6c6d-6e6f-6a6b-6c6d-6e6f6a6b6c6d",
+      "name": "Split In Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1250, 300],
+      "notes": "Process each lead one at a time through Claude API"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": []
+        },
+        "options": {},
+        "bodyParametersJson": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"You are a lead qualification expert for marketing agencies. Analyze this Romanian company lead against the agency's ICP and provide a fit score with reasoning.\\n\\n**Agency Profile:**\\n- Agency Name: {{ $json.agency_profile.agency_name }}\\n- Services: {{ $json.agency_profile.services.join(', ') }}\\n- Target Industry: {{ $json.agency_profile.target_industry }}\\n- Target Niche: {{ $json.agency_profile.target_niche }}\\n- Strategic Positioning: {{ $json.agency_profile.strategic_positioning }}\\n- ICP Revenue Range: €{{ $json.agency_profile.icp.revenue_min }} - €{{ $json.agency_profile.icp.revenue_max }}\\n- ICP Employee Range: {{ $json.agency_profile.icp.employees_min }} - {{ $json.agency_profile.icp.employees_max }}\\n- Target Locations: {{ $json.agency_profile.icp.locations.join(', ') }}\\n- Target CAEN Codes: {{ $json.agency_profile.icp.caen_codes.join(', ') }}\\n- Typical Pain Points: {{ $json.agency_profile.typical_pain_points.join('; ') }}\\n\\n**Lead Data:**\\n- Company Name: {{ $json.company_name }}\\n- CUI: {{ $json.cui }}\\n- Revenue: €{{ $json.revenue }}\\n- Employees: {{ $json.employees }}\\n- CAEN Code: {{ $json.caen_code }}\\n- Location: {{ $json.location }}, {{ $json.county }}\\n- Year Established: {{ $json.year_established }}\\n- Website: {{ $json.website }}\\n- Phone: {{ $json.phone }}\\n\\n**Task:** Provide your analysis in JSON format only, with no additional text:\\n{\\n  \\\"fit_score\\\": <number 1-10>,\\n  \\\"fit_category\\\": \\\"<High Fit|Medium Fit|Low Fit>\\\",\\n  \\\"match_reasoning\\\": \\\"<2-3 sentences explaining why this lead matches or doesn't match the ICP>\\\",\\n  \\\"key_signals\\\": [\\\"<signal 1>\\\", \\\"<signal 2>\\\", \\\"<signal 3>\\\"],\\n  \\\"suggested_approach\\\": \\\"<1-2 sentences on how to approach this lead with specific value propositions>\\\",\\n  \\\"potential_pain_points\\\": [\\\"<pain point 1>\\\", \\\"<pain point 2>\\\"\\n]\\n}\\n\\nBe specific and reference actual numbers from the lead data. Consider company maturity (years in business), revenue fit, employee count, location match, and industry alignment.\"\n    }\n  ]\n}"
+      },
+      "id": "7a7b7c7d-7e7f-7a7b-7c7d-7e7f7a7b7c7d",
+      "name": "Call Claude API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1450, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "anthropic_api_key",
+          "name": "Anthropic API Key"
+        }
+      },
+      "notes": "Analyzes each lead using Claude AI to determine ICP fit"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Claude API response and merge with original lead data\nconst leadData = $input.item.json;\nconst claudeResponse = leadData.data || {};\n\n// Extract the content from Claude's response\nlet analysis = {};\n\ntry {\n  // Claude's response is in response.content[0].text\n  const responseText = claudeResponse.content?.[0]?.text || '{}';\n  \n  // Parse the JSON response from Claude\n  analysis = JSON.parse(responseText);\n} catch (error) {\n  // If parsing fails, create a default response\n  analysis = {\n    fit_score: 0,\n    fit_category: \"Error\",\n    match_reasoning: \"Failed to parse AI response: \" + error.message,\n    key_signals: [],\n    suggested_approach: \"Manual review required\",\n    potential_pain_points: []\n  };\n}\n\n// Merge original lead data with AI analysis\nconst enrichedLead = {\n  // Original company data\n  company_name: leadData.company_name,\n  cui: leadData.cui,\n  caen_code: leadData.caen_code,\n  revenue: leadData.revenue,\n  employees: leadData.employees,\n  location: leadData.location,\n  county: leadData.county,\n  year_established: leadData.year_established,\n  phone: leadData.phone,\n  website: leadData.website,\n  address: leadData.address,\n  scraped_at: leadData.scraped_at,\n  \n  // AI Analysis results\n  fit_score: analysis.fit_score,\n  fit_category: analysis.fit_category,\n  match_reasoning: analysis.match_reasoning,\n  key_signals: analysis.key_signals,\n  suggested_approach: analysis.suggested_approach,\n  potential_pain_points: analysis.potential_pain_points,\n  \n  // Metadata\n  analyzed_at: new Date().toISOString(),\n  ai_model: \"claude-3-5-sonnet-20241022\"\n};\n\nreturn [{ json: enrichedLead }];"
+      },
+      "id": "8a8b8c8d-8e8f-8a8b-8c8d-8e8f8a8b8c8d",
+      "name": "Parse & Merge AI Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1650, 300],
+      "notes": "Extracts AI analysis from Claude response and merges with lead data"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "fit_score",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9a9b9c9d-9e9f-9a9b-9c9d-9e9f9a9b9c9d",
+      "name": "Sort by Fit Score",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [1850, 300],
+      "notes": "Sorts leads by AI fit score (highest first)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.fit_score }}",
+              "operation": "largerEqual",
+              "value2": 6
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10a10b10c-10d-10e-10f-10a10b10c10d",
+      "name": "Filter High Quality Leads",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [2050, 300],
+      "notes": "Keep only leads with fit score >= 6 (Medium to High fit)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format leads for output - create a summary report\nconst allLeads = $input.all();\n\n// Calculate statistics\nconst totalLeads = allLeads.length;\nconst avgFitScore = totalLeads > 0 \n  ? (allLeads.reduce((sum, item) => sum + item.json.fit_score, 0) / totalLeads).toFixed(2)\n  : 0;\n\nconst highFitLeads = allLeads.filter(item => item.json.fit_score >= 8).length;\nconst mediumFitLeads = allLeads.filter(item => item.json.fit_score >= 6 && item.json.fit_score < 8).length;\nconst lowFitLeads = allLeads.filter(item => item.json.fit_score < 6).length;\n\n// Create summary\nconst summary = {\n  generated_at: new Date().toISOString(),\n  total_leads_analyzed: totalLeads,\n  average_fit_score: parseFloat(avgFitScore),\n  high_fit_count: highFitLeads,\n  medium_fit_count: mediumFitLeads,\n  low_fit_count: lowFitLeads,\n  agency_name: allLeads[0]?.json?.agency_profile?.agency_name || \"Unknown\"\n};\n\n// Return summary plus all leads\nreturn [\n  {\n    json: {\n      summary: summary,\n      leads: allLeads.map(item => item.json)\n    }\n  }\n];"
+      },
+      "id": "11a11b11c-11d-11e-11f-11a11b11c11d",
+      "name": "Generate Report Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2250, 300],
+      "notes": "Creates a summary report with statistics and all analyzed leads"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format output for Google Sheets or CSV export\nconst data = $input.item.json;\nconst leads = data.leads || [];\n\n// Create rows for spreadsheet\nconst rows = leads.map((lead, index) => ({\n  json: {\n    rank: index + 1,\n    company_name: lead.company_name,\n    fit_score: lead.fit_score,\n    fit_category: lead.fit_category,\n    revenue: lead.revenue,\n    employees: lead.employees,\n    location: lead.location,\n    year_established: lead.year_established,\n    match_reasoning: lead.match_reasoning,\n    key_signals: (lead.key_signals || []).join(' | '),\n    suggested_approach: lead.suggested_approach,\n    potential_pain_points: (lead.potential_pain_points || []).join(' | '),\n    phone: lead.phone,\n    website: lead.website,\n    address: lead.address,\n    cui: lead.cui,\n    caen_code: lead.caen_code\n  }\n}));\n\nreturn rows;"
+      },
+      "id": "12a12b12c-12d-12e-12f-12a12b12c12d",
+      "name": "Format for Export",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2450, 300],
+      "notes": "Formats data for export to Google Sheets, CSV, or other formats"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": ["rank"],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "13a13b13c-13d-13e-13f-13a13b13c13d",
+      "name": "Export to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [2650, 300],
+      "disabled": true,
+      "notes": "OPTIONAL: Enable this node and configure your Google Sheet ID to export results. You'll need to set up Google Sheets credentials in n8n."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final output - JSON format for easy consumption\nconst leads = $input.all().map(item => item.json);\n\nconst output = {\n  success: true,\n  timestamp: new Date().toISOString(),\n  total_leads: leads.length,\n  leads: leads,\n  metadata: {\n    workflow: \"Romanian Lead Scraper & AI Analyzer\",\n    ai_model: \"claude-3-5-sonnet-20241022\",\n    source: \"listafirme.ro\",\n    target_industry: \"e-commerce - fashion and lifestyle\"\n  }\n};\n\n// Log summary to console\nconsole.log(`✅ Analysis complete! Processed ${leads.length} leads.`);\nconsole.log(`📊 Top lead: ${leads[0]?.company_name} (Score: ${leads[0]?.fit_score})`);\n\nreturn [{ json: output }];"
+      },
+      "id": "14a14b14c-14d-14e-14f-14a14b14c14d",
+      "name": "Final Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2650, 500],
+      "notes": "Returns final JSON output with all analyzed leads"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Agency Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Agency Profile": {
+      "main": [
+        [
+          {
+            "node": "Build Agency Profile Object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Agency Profile Object": {
+      "main": [
+        [
+          {
+            "node": "Fetch listafirme.ro Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch listafirme.ro Page": {
+      "main": [
+        [
+          {
+            "node": "Parse Company Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Company Data": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        [
+          {
+            "node": "Call Claude API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Claude API": {
+      "main": [
+        [
+          {
+            "node": "Parse & Merge AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Merge AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Sort by Fit Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort by Fit Score": {
+      "main": [
+        [
+          {
+            "node": "Filter High Quality Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High Quality Leads": {
+      "main": [
+        [
+          {
+            "node": "Generate Report Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Report Summary": {
+      "main": [
+        [
+          {
+            "node": "Format for Export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Export": {
+      "main": [
+        [
+          {
+            "node": "Export to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-01-21T00:00:00.000Z",
+  "versionId": "1"
+}
