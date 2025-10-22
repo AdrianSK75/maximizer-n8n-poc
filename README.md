@@ -2,6 +2,8 @@
 
 A Proof of Concept n8n workflow that scrapes Romanian company data from listafirme.ro, analyzes leads using Claude AI to match them against your agency's Ideal Customer Profile (ICP), and outputs scored leads with detailed reasoning.
 
+**NEW:** Now includes **ReAct (Reasoning + Acting)** agentic pattern implementation for autonomous lead research and qualification!
+
 ## 🎯 What This Workflow Does
 
 1. **Scrapes Romanian company data** from listafirme.ro (e-commerce companies with CAEN code 4791)
@@ -13,6 +15,38 @@ A Proof of Concept n8n workflow that scrapes Romanian company data from listafir
    - Company maturity
 3. **Scores and ranks leads** with detailed reasoning and suggested approach
 4. **Exports results** to Google Sheets, JSON, or other formats
+
+## 🤖 Two Workflow Options
+
+This repository includes **two workflow implementations**:
+
+### 1. Simple Pipeline (`romanian-lead-scraper-workflow.json`)
+**Best for:** High-volume processing, budget constraints, quick results
+
+- **Pattern:** Linear pipeline
+- **Claude API calls:** 1 per lead
+- **Cost:** ~$0.013 per lead
+- **Speed:** Fast (~2-5 min for 20 leads)
+- **Data sources:** Basic company data only
+- **Use case:** When you need to quickly qualify many leads with basic information
+
+### 2. ReAct Agent (`romanian-lead-scraper-react-agent.json`) ⭐ NEW
+**Best for:** High-quality leads, in-depth research, maximum accuracy
+
+- **Pattern:** ReAct (Reasoning + Acting) - Agentic approach
+- **Claude API calls:** 1-5 per lead (avg ~3)
+- **Cost:** ~$0.04 per lead (3x more expensive)
+- **Speed:** Slower (iterations for research)
+- **Data sources:** Autonomous multi-source enrichment
+  - Website analysis
+  - Social media presence
+  - News mentions
+  - And more...
+- **Use case:** When lead quality is critical and you need deep insights
+
+**Key Difference:** The ReAct agent autonomously decides what additional information to gather about each lead, iteratively researching and reasoning until confident in its qualification.
+
+**Read the full guide:** See `REACT_PATTERN_GUIDE.md` for detailed documentation on the ReAct implementation.
 
 ## 🚀 Quick Start
 
@@ -219,17 +253,28 @@ This is a **Proof of Concept**. For production use:
 
 ## 📚 Additional Resources
 
+### Documentation in this Repository
+- **REACT_PATTERN_GUIDE.md** - Complete guide to the ReAct agentic pattern implementation
+- **SETUP_GUIDE.md** - Detailed setup instructions for both workflows
+- **IMPLEMENTATION_NOTES.md** - Technical implementation details
+- **example-output.json** - Example output from simple pipeline workflow
+- **example-output-react.json** - Example output from ReAct agent workflow
+
+### External Resources
 - [n8n Documentation](https://docs.n8n.io/)
 - [Anthropic API Documentation](https://docs.anthropic.com/)
 - [listafirme.ro](https://www.listafirme.ro/)
 - [CAEN Code Reference](https://www.listafirme.ro/coduri-caen/)
+- [ReAct Paper](https://arxiv.org/abs/2210.03629) - Original research paper on ReAct pattern
 
 ## 🤝 Support
 
 For issues or questions:
-1. Check the SETUP_GUIDE.md for detailed configuration
-2. Review IMPLEMENTATION_NOTES.md for technical details
-3. Test with the sample data first before modifying
+1. Check the **REACT_PATTERN_GUIDE.md** for ReAct agent documentation
+2. Check the **SETUP_GUIDE.md** for detailed configuration
+3. Review **IMPLEMENTATION_NOTES.md** for technical details
+4. Compare **example-output.json** vs **example-output-react.json** to understand the differences
+5. Test with the sample data first before modifying
 
 ## 📝 License
 
