@@ -1,0 +1,385 @@
+{
+  "name": "Romanian Lead Scraper - ReAct Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1a1b1c1d-1e1f-1a1b-1c1d-1e1f1a1b1c1d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [250, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Agency Profile Configuration\nconst agencyProfile = {\n  agency_name: \"Digital Growth Agency\",\n  services: [\"Facebook Ads\", \"Google Ads\", \"Social Media Management\"],\n  target_industry: \"e-commerce\",\n  target_niche: \"fashion and lifestyle online stores\",\n  icp: {\n    revenue_min: 500000,\n    revenue_max: 5000000,\n    employees_min: 10,\n    employees_max: 100,\n    locations: [\"București\", \"Cluj-Napoca\", \"Timișoara\"],\n    caen_codes: [\"4791\", \"4799\"]\n  },\n  strategic_positioning: \"We help e-commerce brands scale profitably through data-driven paid advertising\",\n  typical_pain_points: [\n    \"Low ROAS on Facebook ads\",\n    \"Difficulty scaling ad spend\",\n    \"Poor targeting and high CAC\"\n  ]\n};\n\nreturn [{ json: { agency_profile: agencyProfile } }];"
+      },
+      "id": "2a2b2c2d-2e2f-2a2b-2c2d-2e2f2a2b2c2d",
+      "name": "Set Agency Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 400],
+      "notes": "Configure your agency's ICP criteria"
+    },
+    {
+      "parameters": {
+        "url": "https://www.listafirme.ro/caen-4791/",
+        "authentication": "none",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "3a3b3c3d-3e3f-3a3b-3c3d-3e3f3a3b3c3d",
+      "name": "Fetch Companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [650, 400],
+      "notes": "Scrapes Romanian company data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// POC: Generate sample Romanian e-commerce companies\n// In production, parse actual HTML from listafirme.ro\n\nconst agencyProfile = $input.item.json.agency_profile;\n\nconst sampleCompanies = [\n  {\n    company_name: \"Fashion Boutique SRL\",\n    cui: \"RO12345678\",\n    caen_code: \"4791\",\n    revenue: 850000,\n    employees: 22,\n    location: \"București\",\n    county: \"București\",\n    year_established: 2018,\n    phone: \"+40 21 555 0101\",\n    website: \"www.fashionboutique.ro\",\n    address: \"Str. Victoriei nr. 123, București\"\n  },\n  {\n    company_name: \"Style Avenue Romania SRL\",\n    cui: \"RO23456789\",\n    caen_code: \"4791\",\n    revenue: 1200000,\n    employees: 35,\n    location: \"Cluj-Napoca\",\n    county: \"Cluj\",\n    year_established: 2017,\n    phone: \"+40 264 555 0202\",\n    website: \"www.styleavenue.ro\",\n    address: \"Bd. Eroilor nr. 45, Cluj-Napoca\"\n  },\n  {\n    company_name: \"Urban Wear Shop SRL\",\n    cui: \"RO34567890\",\n    caen_code: \"4791\",\n    revenue: 650000,\n    employees: 18,\n    location: \"Timișoara\",\n    county: \"Timiș\",\n    year_established: 2019,\n    phone: \"+40 256 555 0303\",\n    website: \"www.urbanwear.ro\",\n    address: \"Str. Mocioni nr. 67, Timișoara\"\n  }\n];\n\n// Return companies with agency profile\nreturn sampleCompanies.map(company => ({\n  json: {\n    ...company,\n    agency_profile: agencyProfile,\n    scraped_at: new Date().toISOString()\n  }\n}));"
+      },
+      "id": "4a4b4c4d-4e4f-4a4b-4c4d-4e4f4a4b4c4d",
+      "name": "Parse Companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [850, 400],
+      "notes": "POC: Returns 3 sample companies for testing ReAct pattern"
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "5a5b5c5d-5e5f-5a5b-5c5d-5e5f5a5b5c5d",
+      "name": "Process Each Company",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1050, 400],
+      "notes": "Process each company through ReAct agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Initialize ReAct Agent Session\n// Sets up the conversation and available tools\n\nconst company = $input.item.json;\nconst agencyProfile = company.agency_profile;\n\n// Define available tools for the agent\nconst tools = [\n  {\n    name: \"check_website\",\n    description: \"Fetches and analyzes the company's website to understand their digital presence, products/services, and marketing approach. Returns website content summary.\",\n    parameters: {\n      website_url: \"The company website URL to analyze\"\n    }\n  },\n  {\n    name: \"search_social_media\",\n    description: \"Searches for the company's social media presence (Facebook, LinkedIn, Instagram). Returns follower counts, engagement levels, and posting frequency.\",\n    parameters: {\n      company_name: \"The company name to search for\"\n    }\n  },\n  {\n    name: \"search_news\",\n    description: \"Searches for recent news mentions, press releases, or articles about the company. Returns recent news summary.\",\n    parameters: {\n      company_name: \"The company name to search for\"\n    }\n  },\n  {\n    name: \"final_score\",\n    description: \"Provides final lead qualification score after gathering sufficient information. This action completes the analysis and exits the research loop.\",\n    parameters: {\n      fit_score: \"Score from 1-10\",\n      fit_category: \"High Fit, Medium Fit, or Low Fit\",\n      match_reasoning: \"2-3 sentences explaining the score\",\n      key_signals: \"Array of key signals found\",\n      suggested_approach: \"How to approach this lead\",\n      potential_pain_points: \"Array of likely pain points\",\n      research_summary: \"Summary of all information gathered during research\"\n    }\n  }\n];\n\n// Initialize conversation history with system prompt\nconst systemPrompt = `You are an expert lead qualification agent for marketing agencies. Your task is to research and qualify leads using a ReAct (Reasoning + Acting) approach.\n\n**HOW TO OPERATE:**\n1. THINK about what information you need to accurately qualify this lead\n2. CHOOSE an action/tool to gather that information\n3. OBSERVE the results\n4. REPEAT steps 1-3 until you have enough information (max 5 iterations)\n5. Call final_score to complete your analysis\n\n**RESPONSE FORMAT:**\nYou must respond in this exact JSON format:\n{\n  \"thought\": \"Your reasoning about what to do next and why\",\n  \"action\": \"tool_name\",\n  \"action_input\": { /* parameters for the tool */ }\n}\n\n**AGENCY PROFILE:**\n- Agency: ${agencyProfile.agency_name}\n- Services: ${agencyProfile.services.join(', ')}\n- Target Industry: ${agencyProfile.target_industry}\n- Target Niche: ${agencyProfile.target_niche}\n- ICP Revenue: €${agencyProfile.icp.revenue_min} - €${agencyProfile.icp.revenue_max}\n- ICP Employees: ${agencyProfile.icp.employees_min} - ${agencyProfile.icp.employees_max}\n- Target Locations: ${agencyProfile.icp.locations.join(', ')}\n- Positioning: ${agencyProfile.strategic_positioning}\n- Pain Points: ${agencyProfile.typical_pain_points.join('; ')}\n\n**AVAILABLE TOOLS:**\n${JSON.stringify(tools, null, 2)}\n\n**IMPORTANT:**\n- Start with basic analysis of provided data\n- Use tools strategically to fill knowledge gaps\n- Don't waste iterations on unnecessary research\n- Call final_score when you're confident in your assessment\n- Be specific and reference actual data in your reasoning`;\n\nconst initialPrompt = `Qualify this Romanian company lead:\n\n**COMPANY DATA:**\n- Name: ${company.company_name}\n- CUI: ${company.cui}\n- Revenue: €${company.revenue}\n- Employees: ${company.employees}\n- Location: ${company.location}, ${company.county}\n- CAEN Code: ${company.caen_code}\n- Year Established: ${company.year_established}\n- Website: ${company.website}\n- Phone: ${company.phone}\n- Address: ${company.address}\n\nBegin your research and qualification process. What's your first thought and action?`;\n\n// Initialize session state\nconst sessionState = {\n  company: company,\n  agency_profile: agencyProfile,\n  conversation_history: [\n    { role: \"system\", content: systemPrompt },\n    { role: \"user\", content: initialPrompt }\n  ],\n  iteration: 0,\n  max_iterations: 5,\n  completed: false,\n  tools: tools,\n  research_data: {\n    basic_info: company,\n    website_analysis: null,\n    social_media: null,\n    news_mentions: null\n  }\n};\n\nreturn [{ json: sessionState }];"
+      },
+      "id": "6a6b6c6d-6e6f-6a6b-6c6d-6e6f6a6b6c6d",
+      "name": "Initialize ReAct Session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 400],
+      "notes": "Sets up ReAct agent with system prompt, tools, and conversation history"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ReAct Loop Controller\n// Checks if the agent should continue iterating\n\nconst session = $input.item.json;\n\n// Check stopping conditions\nif (session.completed) {\n  // Agent called final_score - exit loop\n  return [{ json: { ...session, should_continue: false } }];\n}\n\nif (session.iteration >= session.max_iterations) {\n  // Max iterations reached - force exit\n  return [{ json: { ...session, should_continue: false, forced_exit: true } }];\n}\n\n// Continue the loop\nreturn [{ json: { ...session, should_continue: true } }];"
+      },
+      "id": "7a7b7c7d-7e7f-7a7b-7c7d-7e7f7a7b7c7d",
+      "name": "Check Loop Continue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1450, 400],
+      "notes": "Determines if ReAct loop should continue or exit"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.should_continue }}",
+              "value2": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a8b8c8d-8e8f-8a8b-8c8d-8e8f8a8b8c8d",
+      "name": "Continue or Exit",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1650, 400],
+      "notes": "Routes to continue loop or exit to final processing"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": []
+        },
+        "options": {},
+        "bodyParametersJson": "={\n  \"model\": \"claude-3-5-sonnet-20241022\",\n  \"max_tokens\": 2048,\n  \"messages\": {{ JSON.stringify($json.conversation_history.filter(m => m.role !== 'system')) }},\n  \"system\": {{ JSON.stringify($json.conversation_history.find(m => m.role === 'system').content) }}\n}"
+      },
+      "id": "9a9b9c9d-9e9f-9a9b-9c9d-9e9f9a9b9c9d",
+      "name": "Claude Reasoning Step",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1450, 200],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "anthropic_api_key",
+          "name": "Anthropic API Key"
+        }
+      },
+      "notes": "Claude decides next action using ReAct reasoning"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Claude's ReAct Response\n// Extracts thought, action, and action_input from Claude's response\n\nconst session = $input.all()[0].json;\nconst claudeResponse = $input.all()[1].json.data;\n\ntry {\n  // Extract Claude's response text\n  const responseText = claudeResponse.content?.[0]?.text || '{}';\n  \n  // Parse the ReAct response\n  const reactResponse = JSON.parse(responseText);\n  \n  const thought = reactResponse.thought || \"No thought provided\";\n  const action = reactResponse.action || \"error\";\n  const actionInput = reactResponse.action_input || {};\n  \n  // Add Claude's response to conversation history\n  session.conversation_history.push({\n    role: \"assistant\",\n    content: JSON.stringify({\n      thought: thought,\n      action: action,\n      action_input: actionInput\n    })\n  });\n  \n  // Update iteration count\n  session.iteration += 1;\n  \n  // Return session with parsed action\n  return [{\n    json: {\n      ...session,\n      current_thought: thought,\n      current_action: action,\n      current_action_input: actionInput,\n      parse_error: false\n    }\n  }];\n  \n} catch (error) {\n  // Error parsing response - force completion\n  return [{\n    json: {\n      ...session,\n      current_action: \"final_score\",\n      parse_error: true,\n      error_message: error.message,\n      completed: true\n    }\n  }];\n}"
+      },
+      "id": "10a10b10c-10d-10e-10f-10a10b10c10d",
+      "name": "Parse ReAct Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1650, 200],
+      "notes": "Extracts thought, action, and action_input from Claude's JSON response"
+    },
+    {
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "check_website_condition",
+              "leftValue": "={{ $json.current_action }}",
+              "rightValue": "check_website",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "search_social_media_condition",
+              "leftValue": "={{ $json.current_action }}",
+              "rightValue": "search_social_media",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "search_news_condition",
+              "leftValue": "={{ $json.current_action }}",
+              "rightValue": "search_news",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "final_score_condition",
+              "leftValue": "={{ $json.current_action }}",
+              "rightValue": "final_score",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "fallbackOutput": 3
+      },
+      "id": "11a11b11c-11d-11e-11f-11a11b11c11d",
+      "name": "Route to Tool",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [1850, 200],
+      "notes": "Routes to the appropriate tool based on chosen action"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tool: Check Website\n// Simulates fetching and analyzing company website\n\nconst session = $input.item.json;\nconst websiteUrl = session.current_action_input.website_url || session.company.website;\n\n// POC: Simulate website analysis\n// In production, use Puppeteer or HTTP request to fetch real website\n\nconst websiteAnalysis = {\n  url: websiteUrl,\n  accessible: true,\n  page_title: `${session.company.company_name} - Fashion & Lifestyle E-commerce`,\n  description: \"Online fashion store offering trendy clothing and accessories\",\n  key_features: [\n    \"E-commerce platform with product catalog\",\n    \"Online payment integration\",\n    \"Delivery throughout Romania\",\n    \"Mobile-responsive design\"\n  ],\n  technologies_detected: [\n    \"WooCommerce / Shopify-like platform\",\n    \"Facebook Pixel detected\",\n    \"Google Analytics present\"\n  ],\n  social_media_links: {\n    facebook: `facebook.com/${session.company.company_name.toLowerCase().replace(/\\s+/g, '')}`,\n    instagram: `instagram.com/${session.company.company_name.toLowerCase().replace(/\\s+/g, '')}`\n  },\n  advertising_evidence: \"Facebook Pixel detected - likely running paid ads\",\n  overall_impression: \"Professional e-commerce site with digital marketing infrastructure\"\n};\n\n// Store in research data\nsession.research_data.website_analysis = websiteAnalysis;\n\n// Create observation message\nconst observation = `Website Analysis Results:\n- URL: ${websiteAnalysis.url}\n- Status: ${websiteAnalysis.accessible ? 'Accessible' : 'Not accessible'}\n- Description: ${websiteAnalysis.description}\n- Key Features: ${websiteAnalysis.key_features.join('; ')}\n- Tech Stack: ${websiteAnalysis.technologies_detected.join('; ')}\n- Social Links: Facebook, Instagram found\n- Advertising: ${websiteAnalysis.advertising_evidence}\n- Assessment: ${websiteAnalysis.overall_impression}`;\n\n// Add observation to conversation\nsession.conversation_history.push({\n  role: \"user\",\n  content: `Observation from check_website tool:\\n${observation}`\n});\n\nreturn [{ json: session }];"
+      },
+      "id": "12a12b12c-12d-12e-12f-12a12b12c12d",
+      "name": "Tool: Check Website",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 100],
+      "notes": "Analyzes company website (POC: simulated data)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tool: Search Social Media\n// Simulates searching for company's social media presence\n\nconst session = $input.item.json;\nconst companyName = session.current_action_input.company_name || session.company.company_name;\n\n// POC: Simulate social media search results\n// In production, use social media APIs or web scraping\n\nconst socialMediaData = {\n  company_name: companyName,\n  platforms_found: [\n    {\n      platform: \"Facebook\",\n      url: `facebook.com/${companyName.toLowerCase().replace(/\\s+/g, '')}`,\n      followers: Math.floor(Math.random() * 50000) + 5000,\n      posting_frequency: \"3-4 times per week\",\n      engagement_rate: \"2.5%\",\n      last_post: \"2 days ago\",\n      content_type: \"Product showcases, promotions, lifestyle content\"\n    },\n    {\n      platform: \"Instagram\",\n      url: `instagram.com/${companyName.toLowerCase().replace(/\\s+/g, '')}`,\n      followers: Math.floor(Math.random() * 30000) + 3000,\n      posting_frequency: \"Daily\",\n      engagement_rate: \"4.2%\",\n      last_post: \"1 day ago\",\n      content_type: \"Product photos, influencer collaborations, user-generated content\"\n    }\n  ],\n  overall_presence: \"Active social media presence with regular posting and good engagement\",\n  advertising_visible: \"Running Facebook and Instagram ads based on sponsored posts\"\n};\n\n// Store in research data\nsession.research_data.social_media = socialMediaData;\n\n// Create observation message\nconst observation = `Social Media Search Results:\n- Company: ${socialMediaData.company_name}\n- Platforms: ${socialMediaData.platforms_found.map(p => p.platform).join(', ')}\n- Facebook: ${socialMediaData.platforms_found[0].followers} followers, ${socialMediaData.platforms_found[0].engagement_rate} engagement\n- Instagram: ${socialMediaData.platforms_found[1].followers} followers, ${socialMediaData.platforms_found[1].engagement_rate} engagement\n- Activity: ${socialMediaData.overall_presence}\n- Ads: ${socialMediaData.advertising_visible}`;\n\n// Add observation to conversation\nsession.conversation_history.push({\n  role: \"user\",\n  content: `Observation from search_social_media tool:\\n${observation}`\n});\n\nreturn [{ json: session }];"
+      },
+      "id": "13a13b13c-13d-13e-13f-13a13b13c13d",
+      "name": "Tool: Search Social Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 200],
+      "notes": "Searches for social media presence (POC: simulated data)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tool: Search News\n// Simulates searching for recent news mentions\n\nconst session = $input.item.json;\nconst companyName = session.current_action_input.company_name || session.company.company_name;\n\n// POC: Simulate news search results\n// In production, use Google News API or web scraping\n\nconst newsResults = {\n  company_name: companyName,\n  articles_found: Math.random() > 0.5 ? 2 : 0,\n  recent_mentions: Math.random() > 0.5 ? [\n    {\n      title: `${companyName} expands product line for spring collection`,\n      source: \"Romanian Business News\",\n      date: \"2025-01-15\",\n      summary: \"Fashion retailer announces expansion with new sustainable clothing line\"\n    },\n    {\n      title: `E-commerce growth in Romania: ${companyName} among rising stars`,\n      source: \"Tech Romania\",\n      date: \"2024-12-20\",\n      summary: \"Report highlights successful e-commerce companies in fashion sector\"\n    }\n  ] : [],\n  overall_sentiment: Math.random() > 0.5 ? \"Positive\" : \"Neutral\",\n  visibility: Math.random() > 0.5 ? \"Moderate media presence\" : \"Limited media coverage\"\n};\n\n// Store in research data\nsession.research_data.news_mentions = newsResults;\n\n// Create observation message\nlet observation;\nif (newsResults.articles_found > 0) {\n  observation = `News Search Results:\n- Company: ${newsResults.company_name}\n- Articles Found: ${newsResults.articles_found}\n- Recent Headlines:\n  * ${newsResults.recent_mentions[0].title} (${newsResults.recent_mentions[0].date})\n  * ${newsResults.recent_mentions[1]?.title || 'N/A'}\n- Sentiment: ${newsResults.overall_sentiment}\n- Visibility: ${newsResults.visibility}`;\n} else {\n  observation = `News Search Results:\n- Company: ${newsResults.company_name}\n- Articles Found: None\n- Visibility: Limited or no recent media coverage\n- Note: This could indicate a smaller operation or focus on direct-to-consumer marketing`;\n}\n\n// Add observation to conversation\nsession.conversation_history.push({\n  role: \"user\",\n  content: `Observation from search_news tool:\\n${observation}`\n});\n\nreturn [{ json: session }];"
+      },
+      "id": "14a14b14c-14d-14e-14f-14a14b14c14d",
+      "name": "Tool: Search News",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 300],
+      "notes": "Searches for news mentions (POC: simulated data)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tool: Final Score\n// Agent's final qualification decision\n\nconst session = $input.item.json;\nconst finalAnalysis = session.current_action_input;\n\n// Mark session as completed\nsession.completed = true;\nsession.final_analysis = {\n  fit_score: finalAnalysis.fit_score || 5,\n  fit_category: finalAnalysis.fit_category || \"Medium Fit\",\n  match_reasoning: finalAnalysis.match_reasoning || \"Analysis completed with available data\",\n  key_signals: finalAnalysis.key_signals || [],\n  suggested_approach: finalAnalysis.suggested_approach || \"Standard outreach approach\",\n  potential_pain_points: finalAnalysis.potential_pain_points || [],\n  research_summary: finalAnalysis.research_summary || \"Research completed\",\n  iterations_used: session.iteration,\n  research_actions_taken: session.conversation_history\n    .filter(m => m.role === 'assistant')\n    .map(m => {\n      try {\n        const parsed = JSON.parse(m.content);\n        return parsed.action;\n      } catch {\n        return 'unknown';\n      }\n    })\n};\n\nreturn [{ json: session }];"
+      },
+      "id": "15a15b15c-15d-15e-15f-15a15b15c15d",
+      "name": "Tool: Final Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 400],
+      "notes": "Processes final scoring decision and completes analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge tool results back to main flow\n// All tools converge here before looping back\n\nconst session = $input.item.json;\n\n// Simply pass through the updated session\nreturn [{ json: session }];"
+      },
+      "id": "16a16b16c-16d-16e-16f-16a16b16c16d",
+      "name": "Merge Tool Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2250, 250],
+      "notes": "Merges all tool outputs back to main loop"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format completed analysis for final output\n// Extracts key information from completed session\n\nconst session = $input.item.json;\n\n// Check if analysis was completed normally or forced\nif (session.forced_exit) {\n  // Max iterations reached without final_score - create default analysis\n  return [{\n    json: {\n      company_name: session.company.company_name,\n      cui: session.company.cui,\n      revenue: session.company.revenue,\n      employees: session.company.employees,\n      location: session.company.location,\n      website: session.company.website,\n      phone: session.company.phone,\n      fit_score: 5,\n      fit_category: \"Medium Fit\",\n      match_reasoning: \"Analysis reached maximum iterations without completion. Manual review recommended.\",\n      key_signals: [\"Incomplete research\"],\n      suggested_approach: \"Conduct manual qualification\",\n      potential_pain_points: [\"Unknown - requires further research\"],\n      research_summary: `ReAct agent ran for ${session.iteration} iterations without reaching conclusion`,\n      iterations_used: session.iteration,\n      completed_normally: false,\n      analyzed_at: new Date().toISOString()\n    }\n  }];\n}\n\n// Normal completion with final_score\nconst analysis = session.final_analysis;\n\nreturn [{\n  json: {\n    // Company data\n    company_name: session.company.company_name,\n    cui: session.company.cui,\n    revenue: session.company.revenue,\n    employees: session.company.employees,\n    location: session.company.location,\n    county: session.company.county,\n    year_established: session.company.year_established,\n    website: session.company.website,\n    phone: session.company.phone,\n    address: session.company.address,\n    \n    // AI Analysis\n    fit_score: analysis.fit_score,\n    fit_category: analysis.fit_category,\n    match_reasoning: analysis.match_reasoning,\n    key_signals: analysis.key_signals,\n    suggested_approach: analysis.suggested_approach,\n    potential_pain_points: analysis.potential_pain_points,\n    research_summary: analysis.research_summary,\n    \n    // Metadata\n    iterations_used: analysis.iterations_used,\n    research_actions_taken: analysis.research_actions_taken,\n    completed_normally: true,\n    analyzed_at: new Date().toISOString(),\n    ai_model: \"claude-3-5-sonnet-20241022\",\n    pattern: \"ReAct (Reasoning + Acting)\"\n  }\n}];"
+      },
+      "id": "17a17b17c-17d-17e-17f-17a17b17c17d",
+      "name": "Format Final Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1850, 600],
+      "notes": "Formats completed session into final analysis output"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "fit_score",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "18a18b18c-18d-18e-18f-18a18b18c18d",
+      "name": "Sort by Fit Score",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [1850, 800],
+      "notes": "Sorts all analyzed leads by fit score"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate final report with all leads\n\nconst allLeads = $input.all().map(item => item.json);\n\n// Calculate statistics\nconst totalLeads = allLeads.length;\nconst avgFitScore = totalLeads > 0\n  ? (allLeads.reduce((sum, lead) => sum + lead.fit_score, 0) / totalLeads).toFixed(2)\n  : 0;\n\nconst highFitLeads = allLeads.filter(lead => lead.fit_score >= 8).length;\nconst mediumFitLeads = allLeads.filter(lead => lead.fit_score >= 6 && lead.fit_score < 8).length;\nconst lowFitLeads = allLeads.filter(lead => lead.fit_score < 6).length;\n\nconst totalIterations = allLeads.reduce((sum, lead) => sum + (lead.iterations_used || 0), 0);\nconst avgIterations = totalLeads > 0 ? (totalIterations / totalLeads).toFixed(2) : 0;\n\n// Summary of research actions\nconst allActions = allLeads.flatMap(lead => lead.research_actions_taken || []);\nconst actionCounts = allActions.reduce((acc, action) => {\n  acc[action] = (acc[action] || 0) + 1;\n  return acc;\n}, {});\n\nconst summary = {\n  generated_at: new Date().toISOString(),\n  total_leads_analyzed: totalLeads,\n  average_fit_score: parseFloat(avgFitScore),\n  high_fit_count: highFitLeads,\n  medium_fit_count: mediumFitLeads,\n  low_fit_count: lowFitLeads,\n  react_stats: {\n    total_iterations: totalIterations,\n    avg_iterations_per_lead: parseFloat(avgIterations),\n    actions_used: actionCounts\n  },\n  pattern: \"ReAct (Reasoning + Acting)\",\n  ai_model: \"claude-3-5-sonnet-20241022\"\n};\n\nreturn [{\n  json: {\n    success: true,\n    summary: summary,\n    leads: allLeads,\n    metadata: {\n      workflow: \"Romanian Lead Scraper - ReAct Agent\",\n      source: \"listafirme.ro\",\n      target_industry: \"e-commerce - fashion and lifestyle\"\n    }\n  }\n}];"
+      },
+      "id": "19a19b19c-19d-19e-19f-19a19b19c19d",
+      "name": "Generate Final Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 800],
+      "notes": "Creates comprehensive report with ReAct statistics"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Set Agency Profile", "type": "main", "index": 0 }]]
+    },
+    "Set Agency Profile": {
+      "main": [[{ "node": "Fetch Companies", "type": "main", "index": 0 }]]
+    },
+    "Fetch Companies": {
+      "main": [[{ "node": "Parse Companies", "type": "main", "index": 0 }]]
+    },
+    "Parse Companies": {
+      "main": [[{ "node": "Process Each Company", "type": "main", "index": 0 }]]
+    },
+    "Process Each Company": {
+      "main": [[{ "node": "Initialize ReAct Session", "type": "main", "index": 0 }]]
+    },
+    "Initialize ReAct Session": {
+      "main": [[{ "node": "Check Loop Continue", "type": "main", "index": 0 }]]
+    },
+    "Check Loop Continue": {
+      "main": [[{ "node": "Continue or Exit", "type": "main", "index": 0 }]]
+    },
+    "Continue or Exit": {
+      "main": [
+        [{ "node": "Claude Reasoning Step", "type": "main", "index": 0 }],
+        [{ "node": "Format Final Analysis", "type": "main", "index": 0 }]
+      ]
+    },
+    "Claude Reasoning Step": {
+      "main": [[{ "node": "Parse ReAct Response", "type": "main", "index": 0 }]]
+    },
+    "Parse ReAct Response": {
+      "main": [[{ "node": "Route to Tool", "type": "main", "index": 0 }]]
+    },
+    "Route to Tool": {
+      "main": [
+        [{ "node": "Tool: Check Website", "type": "main", "index": 0 }],
+        [{ "node": "Tool: Search Social Media", "type": "main", "index": 0 }],
+        [{ "node": "Tool: Search News", "type": "main", "index": 0 }],
+        [{ "node": "Tool: Final Score", "type": "main", "index": 0 }]
+      ]
+    },
+    "Tool: Check Website": {
+      "main": [[{ "node": "Merge Tool Results", "type": "main", "index": 0 }]]
+    },
+    "Tool: Search Social Media": {
+      "main": [[{ "node": "Merge Tool Results", "type": "main", "index": 0 }]]
+    },
+    "Tool: Search News": {
+      "main": [[{ "node": "Merge Tool Results", "type": "main", "index": 0 }]]
+    },
+    "Tool: Final Score": {
+      "main": [[{ "node": "Merge Tool Results", "type": "main", "index": 0 }]]
+    },
+    "Merge Tool Results": {
+      "main": [[{ "node": "Check Loop Continue", "type": "main", "index": 0 }]]
+    },
+    "Format Final Analysis": {
+      "main": [[{ "node": "Process Each Company", "type": "main", "index": 0 }]]
+    },
+    "Process Each Company": {
+      "main": [
+        null,
+        [{ "node": "Sort by Fit Score", "type": "main", "index": 0 }]
+      ]
+    },
+    "Sort by Fit Score": {
+      "main": [[{ "node": "Generate Final Report", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-10-22T00:00:00.000Z",
+  "versionId": "2"
+}
